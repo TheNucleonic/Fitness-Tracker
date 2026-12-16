@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Rugby 7s" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>Rugby 7s & PHT Rehab Tracker</title>
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230f172a'/%3E%3Crect x='12' y='12' width='156' height='156' rx='32' fill='%231e293b' stroke='%2310b981' stroke-width='4'/%3E%3Cellipse cx='90' cy='90' rx='48' ry='30' transform='rotate(-35 90 90)' fill='%2310b981'/%3E%3Cpath d='M68 106 L112 74 M80 86 L90 98 M90 79 L100 91' stroke='%230f172a' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1b2742;
+      --border: #273554;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --blue: #38bdf8;
+      --blue-soft: rgba(56, 189, 248, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.14);
+      --safe-top: env(safe-area-inset-top, 12px);
+      --safe-bottom: env(safe-area-inset-bottom, 16px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+      font-size: 15px; line-height: 1.45;
+      overscroll-behavior-y: contain;
+    }
+    .app-shell {
+      max-width: 540px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding: calc(var(--safe-top) + 10px) 14px calc(86px + var(--safe-bottom));
+    }
+    .top-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand-badge {
+      width: 30px; height: 30px; border-radius: 9px;
+      background: var(--accent-soft); border: 1px solid rgba(16,185,129,0.4);
+      display: grid; place-items: center; font-weight: 800; color: var(--accent); font-size: 14px;
+    }
+    .brand-title { font-weight: 700; font-size: 16px; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+    .pill-btn {
+      background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .pill-btn:active { transform: scale(0.97); }
+    .pill-btn.accent { background: var(--accent-soft); border-color: rgba(16,185,129,0.4); color: var(--accent); }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      margin-bottom: 12px;
+    }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 12px 13px;
+    }
+    .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; }
+    .kpi-val-row { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; }
+    .kpi-val { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+    .kpi-delta { font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+    .kpi-delta.up { background: var(--accent-soft); color: var(--accent); }
+    .kpi-delta.warn { background: var(--amber-soft); color: var(--amber); }
+    .progress-track {
+      height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 8px;
+    }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.25s ease; }
+
+    .day-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 8px 10px; margin-bottom: 12px;
+    }
+    .nav-arrow {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text); font-size: 16px; font-weight: 700; cursor: pointer;
+      display: grid; place-items: center;
+    }
+    .nav-arrow:disabled { opacity: 0.35; cursor: default; }
+    .day-center { text-align: center; }
+    .day-title { font-weight: 700; font-size: 15px; }
+    .day-meta { font-size: 11px; color: var(--muted); }
+
+    .section-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 13px; margin-bottom: 12px;
+    }
+    .section-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .section-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+
+    .check-item {
+      display: flex; align-items: flex-start; gap: 11px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 13px; padding: 11px 12px; margin-bottom: 8px;
+      cursor: pointer; transition: border-color 0.15s, background 0.15s;
+    }
+    .check-item:last-child { margin-bottom: 0; }
+    .check-item.done { border-color: rgba(16,185,129,0.5); background: rgba(16,185,129,0.08); }
+    .chk-box {
+      width: 24px; height: 24px; min-width: 24px; border-radius: 8px;
+      border: 2px solid #475569; display: grid; place-items: center;
+      margin-top: 1px; transition: all 0.15s;
+    }
+    .check-item.done .chk-box { background: var(--accent); border-color: var(--accent); color: #052e16; }
+    .chk-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--blue); }
+    .chk-text { font-size: 14px; font-weight: 600; margin-top: 1px; }
+    .check-item.done .chk-text { color: #cbd5e1; }
+
+    .action-row { display: flex; gap: 8px; margin-top: 10px; }
+    .primary-btn {
+      flex: 1; background: var(--accent); color: #042f2e; font-weight: 700; font-size: 14px;
+      border: none; border-radius: 12px; padding: 11px 14px; cursor: pointer;
+    }
+    .primary-btn:active { transform: scale(0.98); }
+
+    .pain-row { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; margin: 8px 0 10px; }
+    .pain-btn {
+      height: 34px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--muted); font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+    .pain-btn.active-ok { background: var(--accent); color: #052e16; border-color: var(--accent); }
+    .pain-btn.active-warn { background: var(--amber); color: #451a03; border-color: var(--amber); }
+    .pain-btn.active-bad { background: var(--red); color: #fff; border-color: var(--red); }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .field-box label { display: block; font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+    .field-input, .notes-input {
+      width: 100%; background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px;
+      font-size: 14px; font-family: inherit;
+    }
+    .field-input:focus, .notes-input:focus { outline: none; border-color: var(--accent); }
+    .notes-input { margin-top: 8px; resize: vertical; min-height: 54px; }
+
+    .seg-row { display: flex; gap: 6px; margin-bottom: 10px; }
+    .seg-btn {
+      flex: 1; padding: 8px 6px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .seg-btn.active { background: var(--blue-soft); border-color: rgba(56,189,248,0.45); color: var(--blue); }
+
+    .ex-card {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px; margin-bottom: 10px;
+    }
+    .ex-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .ex-name { font-weight: 700; font-size: 14px; }
+    .ex-target { font-size: 12px; color: var(--accent); font-weight: 600; margin-top: 2px; }
+    .ex-cue { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .ex-prev { font-size: 11px; color: var(--blue); margin-top: 5px; font-weight: 600; }
+    .ex-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; }
+    .ex-done-btn {
+      padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .ex-done-btn.done { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+    .timer-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 9px 12px; margin-bottom: 12px;
+    }
+    .timer-readout { font-variant-numeric: tabular-nums; font-size: 18px; font-weight: 800; color: var(--blue); }
+    .timer-btns { display: flex; gap: 5px; }
+    .t-btn {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 8px; padding: 5px 9px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+
+    .info-row {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+      padding: 9px 0; border-bottom: 1px solid var(--border);
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-k { font-weight: 700; font-size: 13px; }
+    .info-v { font-size: 12px; color: var(--muted); text-align: right; max-width: 58%; }
+
+    .tab-bar {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      background: rgba(11, 17, 32, 0.94); backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      padding: 8px 10px calc(8px + var(--safe-bottom));
+      display: flex; justify-content: space-around; z-index: 50;
+    }
+    .tab-btn {
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 11px; font-weight: 600; cursor: pointer; padding: 2px 12px;
+    }
+    .tab-btn.active { color: var(--accent); }
+    .tab-icon { width: 20px; height: 20px; }
+
+    .view { display: none; }
+    .view.active { display: block; }
+    .toast {
+      position: fixed; top: calc(var(--safe-top) + 10px); left: 50%; transform: translateX(-50%);
+      background: #1e293b; color: var(--text); border: 1px solid var(--accent);
+      padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+    .cal-strip {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .cal-strip::-webkit-scrollbar { display: none; }
+    .cal-chip {
+      min-width: 48px; padding: 6px 4px; border-radius: 11px; text-align: center;
+      background: var(--surface); border: 1px solid var(--border); cursor: pointer;
+    }
+    .cal-chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .cal-chip .cd { font-size: 10px; color: var(--muted); font-weight: 600; }
+    .cal-chip .cn { font-size: 13px; font-weight: 800; }
+    .cal-chip .cdot { width: 5px; height: 5px; border-radius: 50%; margin: 2px auto 0; background: transparent; }
+    .cal-chip.has-done .cdot { background: var(--accent); }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast">Saved</div>
+  <div class="app-shell">
+    <div class="top-bar">
+      <div class="brand">
+        <div class="brand-badge">7s</div>
+        <div>
+          <div class="brand-title">Winter Break Tracker</div>
+          <div class="brand-sub">Inside Center • 5'10" • PHT Return-to-Play</div>
+        </div>
+      </div>
+      <button class="pill-btn accent" id="jumpTodayBtn">Today</button>
+    </div>
+
+    <!-- KPI BAR (Always visible on Today & Workout) -->
+    <div class="kpi-grid" id="kpiBar">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Workouts</div>
+        <div class="kpi-val-row">
+          <div class="kpi-val" id="kpiWorkouts">5 / 93</div>
+          <div class="kpi-delta up" id="kpiPct">5%</div>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="kpiBarFill" style="width:5%"></div></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Weight Progress</div>
+        <div class="kpi-val-row">
+          <div class="kpi-val" id="kpiWeight">191.0 lb</div>
+          <div class="kpi-delta up" id="kpiWeightDelta">+6.0 lb</div>
+        </div>
+        <div id="weightSpark" style="margin-top:6px;height:16px;"></div>
+      </div>
+    </div>
+
+    <!-- DAY STRIP & NAV -->
+    <div id="dayNavWrap">
+      <div class="day-nav">
+        <button class="nav-arrow" id="prevDayBtn" aria-label="Previous day">&#8249;</button>
+        <div class="day-center">
+          <div class="day-title" id="dayTitle">Wed, Dec 16</div>
+          <div class="day-meta" id="dayMeta">Block 1 • Day 6 of 31</div>
+        </div>
+        <button class="nav-arrow" id="nextDayBtn" aria-label="Next day">&#8250;</button>
+      </div>
+      <div class="cal-strip" id="calStrip"></div>
+    </div>
+
+    <!-- TAB 1: TODAY / ACCOUNTABILITY -->
+    <div id="view-today" class="view active">
+      <div class="section-card">
+        <div class="section-head">
+          <div class="section-title">Daily Accountability</div>
+          <span style="font-size:11px;color:var(--muted)" id="dayDoneBadge">0 / 3 done</span>
+        </div>
+        <div id="checklistWrap"></div>
+        <div class="action-row">
+          <button class="primary-btn" id="openWorkoutBtn">Log Today's Workout &rarr;</button>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-head">
+          <div class="section-title">PHT Check & Daily Metrics</div>
+          <span style="font-size:11px;color:var(--accent);font-weight:700" id="phtRuleHint">Keep pain &le; 3/10</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);font-weight:600">PHT Tendon Pain (0–10)</div>
+        <div class="pain-row" id="painRow"></div>
+
+        <div class="form-grid">
+          <div class="field-box">
+            <label for="settledSelect">24h Settled?</label>
+            <select id="settledSelect" class="field-input">
+              <option value="">--</option>
+              <option value="Y">Yes</option>
+              <option value="N">No</option>
+            </select>
+          </div>
+          <div class="field-box">
+            <label for="bwInput">Weight (lb)</label>
+            <input id="bwInput" type="number" step="0.1" class="field-input" placeholder="191.0" />
+          </div>
+          <div class="field-box">
+            <label for="sleepInput">Sleep (hrs)</label>
+            <input id="sleepInput" type="number" step="0.1" class="field-input" placeholder="8.5" />
+          </div>
+        </div>
+        <textarea id="notesInput" class="notes-input" placeholder="Daily notes, hamstring status, or field cues..."></textarea>
+      </div>
+    </div>
+
+    <!-- TAB 2: WORKOUT LOGGER -->
+    <div id="view-workout" class="view">
+      <div class="timer-bar">
+        <div>
+          <div style="font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase">Rest Timer</div>
+          <div class="timer-readout" id="timerDisplay">00:00</div>
+        </div>
+        <div class="timer-btns">
+          <button class="t-btn" data-sec="60">1m</button>
+          <button class="t-btn" data-sec="90">90s</button>
+          <button class="t-btn" data-sec="120">2m</button>
+          <button class="t-btn" data-sec="180">3m</button>
+          <button class="t-btn" data-sec="0">Reset</button>
+        </div>
+      </div>
+
+      <div class="seg-row" id="workoutSubTabs"></div>
+      <div id="workoutExercisesWrap"></div>
+    </div>
+
+    <!-- TAB 3: MOBILITY & PHT REHAB (BACK PAGE) -->
+    <div id="view-mobility" class="view">
+      <div class="section-card">
+        <div class="section-head">
+          <div class="section-title">PHT 4-Stage Return-to-Play</div>
+        </div>
+        <div class="info-row"><div class="info-k">Stage 1: Isometrics</div><div class="info-v">Long-lever bridge or split RDL hold (5x45s @ 70%). Zero sit-bone pinch.</div></div>
+        <div class="info-row"><div class="info-k">Stage 2: Heavy Slow Res.</div><div class="info-v">High-handle Trap Bar, Slow RDL (3-1-3), Hip Thrust. Keep pain &le; 3/10.</div></div>
+        <div class="info-row"><div class="info-k">Stage 3: Eccentric Load</div><div class="info-v">Slow Barbell RDL to mid-shin, Walking Lunges, Nordic Lowers.</div></div>
+        <div class="info-row"><div class="info-k">Stage 4: Energy Storage</div><div class="info-v">KB Swings, A-Skips, Bounds, Flying 20s &amp; Stepping (48-72h spacing).</div></div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-head">
+          <div class="section-title">Cold-Weather Turf Warm-Up (15m)</div>
+        </div>
+        <div id="warmupChecklist"></div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-head">
+          <div class="section-title">Turf Joint Armor (Ankle / Knee / Hip)</div>
+        </div>
+        <div id="armorChecklist"></div>
+      </div>
+    </div>
+
+    <!-- TAB 4: FUEL, MAS & SETTINGS (BACK PAGE) -->
+    <div id="view-fuel" class="view">
+      <div class="section-card">
+        <div class="section-head">
+          <div class="section-title">Clean Mass Nutrition Targets</div>
+        </div>
+        <div class="info-row"><div class="info-k">Calories</div><div class="info-v">3,100 – 3,300 kcal/day (+200 on 2-a-days)</div></div>
+        <div class="info-row"><div class="info-k">Protein</div><div class="info-v">185 – 210 g/day (35–45g every 3–4 hrs)</div></div>
+        <div class="info-row"><div class="info-k">Carbs</div><div class="info-v">380 – 430 g/day (biased around Gym &amp; Field)</div></div>
+        <div class="info-row"><div class="info-k">Collagen + Vit C</div><div class="info-v">15–20g + 500mg Vit C, 45–60m BEFORE PHT loading</div></div>
+        <div class="info-row"><div class="info-k">Creatine &amp; Hydration</div><div class="info-v">5g Creatine daily • 3.5–4.5L water + electrolytes</div></div>
+        <div class="info-row"><div class="info-k">Sleep</div><div class="info-v">8.5 – 9.0 hrs/night (66&deg;F dark room)</div></div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-head">
+          <div class="section-title">1200m MAS &amp; 15s:15s Calculator</div>
+        </div>
+        <div class="form-grid" style="grid-template-columns:1fr 1fr">
+          <div class="field-box">
+            <label for="masMin">Minutes</label>
+            <input id="masMin" type="number" class="field-input" value="4" />
+          </div>
+          <div class="field-box">
+            <label for="masSec">Seconds</label>
+            <input id="masSec" type="number" class="field-input" value="52" />
+          </div>
+        </div>
+        <div id="masResults" style="margin-top:10px;font-size:13px;"></div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-head">
+          <div class="section-title">iPhone Backup &amp; Reset</div>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px">All logs save automatically on your iPhone. Tip: In Safari tap Share &rarr; Add to Home Screen.</div>
+        <div class="action-row">
+          <button class="pill-btn" id="exportBtn" style="flex:1">Copy JSON Backup</button>
+          <button class="pill-btn" id="resetBtn" style="flex:1;color:var(--red);border-color:rgba(239,68,68,0.4)">Reset to Sheet Baseline</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM TAB BAR -->
+  <nav class="tab-bar">
+    <button class="tab-btn active" data-tab="today">
+      <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg>
+      Today
+    </button>
+    <button class="tab-btn" data-tab="workout">
+      <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"/></svg>
+      Workout
+    </button>
+    <button class="tab-btn" data-tab="mobility">
+      <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Mobility
+    </button>
+    <button class="tab-btn" data-tab="fuel">
+      <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      Fuel &amp; MAS
+    </button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'rugby7s_winter_break_v1';
+
+    const SCHEDULE = [
+      { date:'2026-12-11', day:'Fri', block:'Block 1', am:'Gym A: Upper Power & Mass', pm:'Field: 1200m MAS Test + Passing (20m)', rec:'Turf Joint Armor + PHT Isos', amKey:'GYM_A', pmKey:'FIELD_2', amDone:true, pmDone:false, recDone:false, pain:1, settled:'Y', bw:186.0, sleep:10.0, notes:'Baseline 1200m MAS test day; hamstrings feeling warmed up' },
+      { date:'2026-12-12', day:'Sat', block:'Block 1', am:'Gym B: Lower Force & PHT (Slow RDL)', pm:'Off / Light Walk', rec:'Hip 90/90 + Contrast Shower', amKey:'GYM_B', pmKey:null, amDone:true, pmDone:false, recDone:false, pain:3, settled:'Y', bw:186.8, sleep:9.0, notes:'High handles trap bar, strict 3-1-3 tempo on RDLs' },
+      { date:'2026-12-13', day:'Sun', block:'Block 1', am:'Home Recovery: Turf Mobility + PHT Isos', pm:'Film: 20m SVNS Inside Center IQ', rec:'Sleep + Meal Prep', amKey:'HOME_REC', pmKey:null, amDone:false, pmDone:false, recDone:true, pain:1, settled:'Y', bw:'', sleep:7.8, notes:'Active recovery, review running lines & defensive spacing' },
+      { date:'2026-12-14', day:'Mon', block:'Block 1', am:'Gym C: Upper Hypertrophy & Contact', pm:'Field 1: Sprint Form + Stepping + Passing', rec:'Ankle/Knee Armor', amKey:'GYM_C', pmKey:'FIELD_1', amDone:true, pmDone:false, recDone:false, pain:2, settled:'Y', bw:189.0, sleep:8.25, notes:'Focus on posture and tall hips during acceleration' },
+      { date:'2026-12-15', day:'Tue', block:'Block 1', am:'Gym D: Lower Contrast & Plyo (Skipped - Open House)', pm:'Field: 2-Hr Track & Field (Fartlek, Sprints, Passing, Kicking & 15s Posts)', rec:'Foam Roll Belly + PHT Isos', amKey:'GYM_D', pmKey:'FIELD_DEC15', amDone:false, pmDone:true, recDone:false, pain:'', settled:'Y', bw:191.0, sleep:9.5, notes:'Skipped AM gym (open house); completed 2-hr track/field session with fartlek, sprints, situational kicking, and 15s posts.' },
+      { date:'2026-12-16', day:'Wed', block:'Block 1', am:'Home: Light KB RDL (3x8) + Upper Mobility', pm:'Field: Solo Passing + Kicking (low run)', rec:'Hot Shower + Breathing', amKey:'HOME_KB', pmKey:'FIELD_SKILLS', amDone:false, pmDone:false, recDone:false, pain:'', settled:'Y', bw:'', sleep:9.1, notes:'Low running volume day to manage cumulative tendon load' },
+      { date:'2026-12-17', day:'Thu', block:'Block 1', am:'Home Recovery: Full Ankle/Knee/Hip + PHT Isos', pm:'Film: 20m SVNS Defense Fold', rec:'Early Bedtime', amKey:'HOME_REC', pmKey:null, amDone:false, pmDone:false, recDone:false, pain:'', settled:'', bw:'', sleep:'', notes:'Block 1 completed, tendon adaptation positive' },
+      { date:'2026-12-18', day:'Fri', block:'Block 2', am:'Gym A: Upper Power & Mass', pm:'Field 1: Wickets + Starts + Stepping', rec:'Turf Joint Armor', amKey:'GYM_A', pmKey:'FIELD_1', amDone:false, pmDone:false, recDone:false, pain:'', settled:'', bw:'', sleep:'', notes:'Wicket runs over mini hurdles; upright posture' },
+      { date:'2026-12-19', day:'Sat', block:'Block 2', am:'Gym B: Lower Force & PHT (Heavier Slow RDL)', pm:'Off', rec:'PHT Isos + Hip Mobility', amKey:'GYM_B', pmKey:null, amDone:false, pmDone:false, recDone:false, pain:'', settled:'', bw:'', sleep:'', notes:'Progressing RDL weight with strict controlled eccentric' },
+      { date:'2026-12-20', day:'Sun', block:'Block 2', am:'Home Recovery: Turf Mobility + PHT Isos', pm:'Off (Block 1-2 Transition)', rec:'Contrast Shower', amKey:'HOME_REC', pmKey:null, amDone:false, pmDone:false, recDone:false, pain:'', settled:'', bw:'', sleep:'', notes:'Tendon reset day; contrast bath protocol' },
+      { date:'2026-12-21', day:'Mon', block:'Block 2', am:'Gym C: Upper Hypertrophy & Contact', pm:'Field 2: MAS 15s:15s (2x10) + Kicking', rec:'Ankle/Knee Armor', amKey:'GYM_C', pmKey:'FIELD_2', amDone:false, pmDone:false, recDone:false, pain:'', settled:'', bw:'', sleep:'', notes:'Progressed to 2x10 shuttle reps @ 110-115% MAS' },
+      { date:'2026-12-22', day:'Tue', block:'Block 2', am:'Gym D: Lower Contrast + Nordic Lowers', pm:'Field 1: Sprint Mechanics + Goose Step + Hands', rec:'Foam Roll + PHT Isos', amKey:'GYM_D', pmKey:'FIELD_1', amDone:false, pmDone:false, recDone:false, pain:'', settled:'', bw:'', sleep:'', notes:'Slow eccentric Nordic hamstring lowers' },
+      { date:'2026-12-23', day:'Wed', block:'Block 2', am:'Gym A: Upper Power & Mass', pm:'Field: Passing + Grubbers/Restarts (low run)', rec:'Hip 90/90 + Mobility', amKey:'GYM_A', pmKey:'FIELD_SKILLS', amDone:false, pmDone:false, recDone:false, pain:'', settled:'', bw:'', sleep:'', notes:'Tactical spiral & end-over-end kicking work' },
+      { date:'2026-12-24', day:'Thu', block:'Block 2', am:'Home Recovery: Full Mobility + PHT Isos', pm:'Film: 20m SVNS Stepping Breakdown', rec:'Rest & Fuel', amKey:'HOME_REC', pmKey:null, amDone:false, pmDone:false, recDone:false, pain:'', settled:'', bw:'', sleep:'', notes:'Pre-holiday hydration and fueling protocol' },
+      { date:'2026-12-25', day:'Fri', block:'Block 3', am:'Home: PHT Isos + Mobility (Holiday Rest)', pm:'Off', rec:'Sleep & Recovery', amKey:'HOME_REC', pmKey:null, amDone:false, pmDone:false, recDone:false, pain:'', settled:'', bw:'', sleep:'', notes:'Christmas Day: maintain 5x45s isometrics, full rest' },
+      { date:'2026-12-26', day:'Sat', block:'Block 3', am:'Gym B: Lower Force & PHT', pm:'Field 1: Flying 20s + Stage 4 Skips/Bounds + Stepping', rec:'High-Load Tendon Care', amKey:'GYM_B', pmKey:'FIELD_1', amDone:false, pmDone:false, recDone:false, pain:'', settled:'', bw:'', sleep:'', notes:'Stage 4 energy storage: flying sprints and bounds' },
+      { date:'2026-12-27', day:'Sun', block:'Block 3', am:'Home Recovery: Stage 1 PHT Isos + Turf Armor', pm:'Film: 20m SVNS Attack Shapes', rec:'Contrast Shower', amKey:'HOME_REC', pmKey:null, amDone:false, pmDone:false, recDone:false, pain:'', settled:'', bw:'', sleep:'', notes:'Prepare for Bronco test #1 tomorrow' },
+      { date:'2026-12-28', day:'Mon', block:'Block 3', am:'Gym C: Upper Hypertrophy & Contact', pm:'Field 2: Bronco Test #1 + Restarts + Passing', rec:'Ankle/Knee Armor', amKey:'GYM_C', pmKey:'FIELD_2', amDone:false, pmDone:false, recDone:false, pain:'', settled:'', bw:'', sleep:'', notes:'Mid-break Bronco benchmark test (1200m shuttles)' },
+      { date:'2026-12-29', day:'Tue', block:'Block 3', am:'Gym D: Lower Contrast (Stage 2-3 PHT)', pm:'Field: Technical Kicking + Hands (low run)', rec:'PHT Isos + Breathing', amKey:'GYM_D', pmKey:'FIELD_SKILLS', amDone:false, pmDone:false, recDone:false, pain:'', settled:'', bw:'', sleep:'', notes:'Low volume technical session post-Bronco' },
+      { date:'2026-12-30', day:'Wed', block:'Block 3', am:'Gym A: Upper Power & Mass', pm:'Field 1: 3-Point Starts + 2-Gate Stepping + KB Swings', rec:'Turf Joint Armor', amKey:'GYM_A', pmKey:'FIELD_1', amDone:false, pmDone:false, recDone:false, pain:'', settled:'', bw:'', sleep:'', notes:'Explosive first-step acceleration and cutting mechanics' },
+      { date:'2026-12-31', day:'Thu', block:'Block 3', am:'Home Recovery: Stage 1 PHT Isos + Full Mobility', pm:'Off', rec:'Hydration + Sleep', amKey:'HOME_REC', pmKey:null, amDone:false, pmDone:false, recDone:false, pain:'', settled:'', bw:'', sleep:'', notes:'New Year Eve: hydration target 4.0L, early sleep' },
+      { date:'2027-01-01', day:'Fri', block:'Block 4', am:'Gym B: Lower Force & PHT (Heavy, Crisp)', pm:'Field 2: RSA (2x6x40m) + Kicking + Passing', rec:'Contrast Shower', amKey:'GYM_B', pmKey:'FIELD_2', amDone:false, pmDone:false, recDone:false, pain:'', settled:'', bw:'', sleep:'', notes:'Block 4 peak conditioning: Repeated Sprint Ability' },
+      { date:'2027-01-02', day:'Sat', block:'Block 4', am:'Gym C: Upper Hypertrophy & Contact', pm:'Field: Fatigued Stepping + Restarts', rec:'PHT Isos + Ankle Armor', amKey:'GYM_C', pmKey:'FIELD_1', amDone:false, pmDone:false, recDone:false, pain:'', settled:'', bw:'', sleep:'', notes:'Simulating match fatigue in stepping execution' },
+      { date:'2027-01-03', day:'Sun', block:'Block 4', am:'Home Recovery: Stage 1 PHT Isos + Turf Mobility', pm:'Film: Review Clips / SVNS', rec:'Sleep', amKey:'HOME_REC', pmKey:null, amDone:false, pmDone:false, recDone:false, pain:'', settled:'', bw:'', sleep:'', notes:'Entering Deload / Supercompensation week' },
+      { date:'2027-01-04', day:'Mon', block:'Block 4', am:'Gym A (Deload): 2-3 sets, fast bar speed', pm:'Field 1: Flying 20s + Crisp Stepping (Deload)', rec:'Hip/Knee Armor', amKey:'GYM_A', pmKey:'FIELD_1', amDone:false, pmDone:false, recDone:false, pain:'', settled:'', bw:'', sleep:'', notes:'Deload week: taper volume by 40%, maintain high intensity' },
+      { date:'2027-01-05', day:'Tue', block:'Block 4', am:'Gym B (Deload): Trap Bar + Slow RDL (2-3 sets)', pm:'Field: Passing + Tactical Kicking', rec:'PHT Isos', amKey:'GYM_B', pmKey:'FIELD_SKILLS', amDone:false, pmDone:false, recDone:false, pain:'', settled:'', bw:'', sleep:'', notes:'Heavy but crisp trap bar, light RDLs' },
+      { date:'2027-01-06', day:'Wed', block:'Block 4', am:'Home Recovery: Full Mobility + PHT Isos', pm:'Off (Supercompensation)', rec:'Contrast Shower', amKey:'HOME_REC', pmKey:null, amDone:false, pmDone:false, recDone:false, pain:'', settled:'', bw:'', sleep:'', notes:'Tendon full recovery before final testing battery' },
+      { date:'2027-01-07', day:'Thu', block:'Block 4', am:'Gym C (Deload): Crisp Power + Carry', pm:'Field 2: Re-Test 1200m MAS / Bronco + Hands', rec:'Ankle/Knee/Hip Armor', amKey:'GYM_C', pmKey:'FIELD_2', amDone:false, pmDone:false, recDone:false, pain:'', settled:'', bw:'', sleep:'', notes:'Final MAS / Bronco Re-Test; benchmark validation' },
+      { date:'2027-01-08', day:'Fri', block:'Block 4', am:'Gym D (Deload): Box Jumps + Light Squat', pm:'Field 1: Re-Test 30m Sprint + Light Stepping', rec:'PHT Isos', amKey:'GYM_D', pmKey:'FIELD_1', amDone:false, pmDone:false, recDone:false, pain:'', settled:'', bw:'', sleep:'', notes:'Final 30m Sprint test & change of direction speed' },
+      { date:'2027-01-09', day:'Sat', block:'Block 4', am:'Off / Light Mobility', pm:'Field: Light 25-min Skills (Passing + Restarts)', rec:'Full Mobility', amKey:'HOME_REC', pmKey:'FIELD_SKILLS', amDone:false, pmDone:false, recDone:false, pain:'', settled:'', bw:'', sleep:'', notes:'Flush out legs, match-readiness handling drills' },
+      { date:'2027-01-10', day:'Sun', block:'Block 4', am:'Home Recovery: PHT Isos + Foam Roll + Pack', pm:'Ready for Jan 11 Return to Campus', rec:'Early Sleep', amKey:'HOME_REC', pmKey:null, amDone:false, pmDone:false, recDone:false, pain:'', settled:'', bw:'', sleep:'', notes:'Final preparation, tendon 100% settled for pre-season return' }
+    ];
+
+    const WORKOUTS = {
+      GYM_A: {
+        label: 'Gym A: Upper Power & Mass',
+        exercises: [
+          { id:'ga1', name:'Barbell Bench Press (ss: Plyo Push-Ups)', target:'4 x 6-8 (ss: 4 x 5)', cue:'Explosive press; 3s eccentric; plyo push-ups', prev:'Wk1: 145 x 8' },
+          { id:'ga2', name:'Weighted Pull-Ups (Overhand)', target:'4 x 6-8', cue:'Strict 2s chest-to-bar pause, full hang', prev:'Wk1: Unweighted' },
+          { id:'ga3', name:'Incline DB Bench Press (30°)', target:'3 x 10-12', cue:'Controlled 2-1-1 tempo, deep stretch', prev:'Wk1: 50s x 10, 50 x 8, 45 x 8' },
+          { id:'ga4', name:'One-Arm DB Row', target:'3 x 10-12', cue:'Neutral grip, 1s scapular squeeze', prev:'Wk1: 55 x 10' },
+          { id:'ga5', name:'DB Lateral Raise + Face Pull', target:'3 x 15 each', cue:'Thumbs back to ears on face pulls', prev:'Wk1: 10s x 10 / 25 x 12' },
+          { id:'ga6', name:'Neck Flexion & Extension', target:'3 x 15 each', cue:'Controlled plate/harness; concussion shield', prev:'Wk1: Skipped' },
+          { id:'ga7', name:'Weighted Plank (Plate on Lumbar)', target:'3 x 45s', cue:'Tuck pelvis, brace abdomen', prev:'Wk1: 25 lb x 45s' }
+        ]
+      },
+      GYM_B: {
+        label: 'Gym B: Lower Force & PHT',
+        exercises: [
+          { id:'gb1', name:'Trap Bar Deadlift (High Handles + Broad Jump)', target:'4 x 5-6 (ss: 4 x 4)', cue:'High handles limit hip flexion (protects PHT)', prev:'Wk1: 225 lb x 5' },
+          { id:'gb2', name:'Slow Barbell RDL (3-1-3 Tempo)', target:'4 x 6-8', cue:'3s lower, 1s pause mid-shin, 3s up; no butt-wink', prev:'Wk1: 135 lb x 6' },
+          { id:'gb3', name:'Bulgarian Split Squat (DBs)', target:'3 x 8 / side', cue:'Upright torso, slow descent', prev:'Wk1: DB lunges 50 x 5/6/e' },
+          { id:'gb4', name:'Barbell Lateral Lunge / Cossack', target:'3 x 6 / side', cue:'Sit hip back and down, trailing foot flat', prev:'Wk1: DB 65 x 6 /e' },
+          { id:'gb5', name:'Supine Slider or Machine Leg Curl', target:'3 x 8-10', cue:'3s eccentric; isolate distal hamstring', prev:'Wk1: Skipped' },
+          { id:'gb6', name:'Standing & Seated Calf Raise', target:'3 x 12 each', cue:'Full range, 3s pause at bottom stretch', prev:'Wk1: Skipped' }
+        ]
+      },
+      GYM_C: {
+        label: 'Gym C: Upper Contact Armor',
+        exercises: [
+          { id:'gc1', name:'Hang Power Clean / Landmine Push Press', target:'4 x 4-5 (ss: 4 x 5 Landmine Punch)', cue:'Violent triple extension + explosive punch', prev:'Wk1: 135x5 / 155x5' },
+          { id:'gc2', name:'Single-Arm Heavy DB Row', target:'4 x 8-10 / side', cue:'Square shoulders; pull elbow to hip pocket', prev:'Wk1: 65 x 8' },
+          { id:'gc3', name:'DB Arnold / Overhead Standing Press', target:'3 x 10', cue:'Rotate palms outward at lockout', prev:'Wk1: 40 lb DBs x 10' },
+          { id:'gc4', name:'Weighted Dips (Parallel Bars)', target:'3 x 10-12', cue:'Slight forward lean, elbows to 90°', prev:'Wk1: BW 2x10 (sore)' },
+          { id:'gc5', name:'Hammer Curl + Cable Triceps', target:'3 x 12 each', cue:'Brachioradialis grip + full triceps lockout', prev:'Wk1: 25s / 42.5 x 12' },
+          { id:'gc6', name:'Cable Pallof Press w/ OH Raise', target:'3 x 12 / side', cue:'2s hold at full extension; resist rotation', prev:'Wk1: 35 lb x 12' },
+          { id:'gc7', name:"Heavy Farmer's Carry", target:'3 x 30m', cue:'Tall posture, shoulders packed, fast strides', prev:'Wk1: 50s x 50 yds' }
+        ]
+      },
+      GYM_D: {
+        label: 'Gym D: Lower Contrast & Plyo',
+        exercises: [
+          { id:'gd1', name:'Back Squat (Parallel / Box) + Box Jump', target:'4 x 5-6 (ss: 4 x 4)', cue:'Heavy squat into 4 crisp 30" box jumps', prev:'Target: ~245 lb x 5' },
+          { id:'gd2', name:'Slow Barbell Hip Thrust (3-1-3)', target:'3 x 8-10', cue:'3s up, 1s glute squeeze, 3s down', prev:'Target: ~225 lb x 10' },
+          { id:'gd3', name:'DB Walking Lunges', target:'3 x 8 / leg', cue:'Long stride, upright torso, tap knee', prev:'Target: 50 lb DBs x 8' },
+          { id:'gd4', name:'Nordic Hamstring Lowers or SL RDL', target:'3 x 6-8', cue:'Slow 4s eccentric fall; push back', prev:'Target: BW x 6' },
+          { id:'gd5', name:'Copenhagen Adductor Plank', target:'3 x 25s / side', cue:'Top ankle on bench, squeeze groin', prev:'Target: 25s hold' },
+          { id:'gd6', name:'Ab Wheel or Hanging Leg Raise', target:'3 x 10', cue:'Full extension, pull hips with abs', prev:'Target: 10 reps' }
+        ]
+      },
+      HOME_KB: {
+        label: 'Home: Light KB RDL & Mobility',
+        exercises: [
+          { id:'hk1', name:'Isometric Long-Lever Bridge Hold', target:'5 x 45s', cue:'70% effort, 2m rest; zero sit-bone pinch', prev:'Stage 1 PHT' },
+          { id:'hk2', name:'Light Kettlebell Slow RDL', target:'3 x 8', cue:'3-1-3 tempo, stop mid-shin before pinch', prev:'Home KB' },
+          { id:'hk3', name:'Thoracic & Shoulder Mobility Flow', target:'15 min', cue:'Open books, wall slides, band pull-aparts', prev:'Recovery' }
+        ]
+      },
+      HOME_REC: {
+        label: 'Home Recovery & PHT Isos',
+        exercises: [
+          { id:'hr1', name:'Isometric Long-Lever Bridge Hold', target:'5 x 45s', cue:'70% effort, 2 min rest; analgesia', prev:'Stage 1 PHT' },
+          { id:'hr2', name:'Turf Joint Armor (Ankle/Knee/Hip)', target:'20 min', cue:'Tibialis, soleus, Poliquin step-up, 90/90s', prev:'Daily Armor' },
+          { id:'hr3', name:'SVNS Film / Contrast Shower', target:'20 min', cue:'Study #12 spacing & defensive fold', prev:'Mental Reps' }
+        ]
+      },
+      FIELD_1: {
+        label: 'Field 1: Speed, Stepping & Passing',
+        exercises: [
+          { id:'f1_1', name:'Cold-Weather Warm-Up', target:'15 min', cue:'Jog/skips, dynamic mobility, 3x30m build-ups', prev:'Mandatory' },
+          { id:'f1_2', name:'Sprint Mechanics & Starts', target:'15 min', cue:'Wall switches, wickets 4x20m, starts/flying 20s', prev:'Tall hips' },
+          { id:'f1_3', name:'7s Stepping Package', target:'20 min', cue:'Hard plant & exit, Goose step, 2-gate cut-back', prev:'Full intent' },
+          { id:'f1_4', name:'Solo Passing & Hands', target:'15 min', cue:'50/hand front-thumb spins + target pass on run', prev:'High finish' }
+        ]
+      },
+      FIELD_2: {
+        label: 'Field 2: MAS / Bronco & Kicking',
+        exercises: [
+          { id:'f2_1', name:'Cold-Weather Warm-Up', target:'15 min', cue:'Raise core temp first, no cold static stretch', prev:'Mandatory' },
+          { id:'f2_2', name:'MAS 15s:15s or Bronco / RSA', target:'20-25 min', cue:'110-120% MAS shuttles or 20-40-60m x 5', prev:'Log time' },
+          { id:'f2_3', name:'7s Restarts + Tactical Kicking', target:'20 min', cue:'15x restarts (4s+ hang), 10x grubbers, 10x 50:22', prev:'3-step strike' }
+        ]
+      },
+      FIELD_SKILLS: {
+        label: 'Field: Low-Run Passing & Kicking',
+        exercises: [
+          { id:'fs1', name:'Solo Passing Volume', target:'20 min', cue:'50/hand spin drill + 20/side target passes', prev:'Low PHT load' },
+          { id:'fs2', name:'Kicking Accuracy & Posts', target:'25 min', cue:'Grubbers, touch finders, 15s place kicks', prev:'Technical' }
+        ]
+      },
+      FIELD_DEC15: {
+        label: 'Dec 15: 2-Hr Track & Field Session',
+        exercises: [
+          { id:'fd1', name:'Track: Warm-Up + Sprint Mechanics', target:'30 min', cue:'Wall switches, wickets, 4x15m, 3x30m @ 85-90%', prev:'Completed' },
+          { id:'fd2', name:'Track: 10m Fartlek + 8m Distance', target:'20 min', cue:'100m stride / 100m float + steady 70% cruise', prev:'Completed' },
+          { id:'fd3', name:'Field: Sprint-Step-Pass + Kicking at Speed', target:'35 min', cue:'6x Sprint-Step-Pass, grubbers, 50:22s, 7s restarts', prev:'Completed' },
+          { id:'fd4', name:'Field: 15s Posts Under Fatigue', target:'20 min', cue:'40-60m shuttle before each of 8 place kicks', prev:'Completed' }
+        ]
+      }
+    };
+
+    const WARMUP_STEPS = [
+      { id:'w1', title:'1. Raise Core Temp (4 min)', desc:'Light jog, skips, backpedal in layers until light sweat.' },
+      { id:'w2', title:'2. Dynamic Mobility (5 min)', desc:'Ankle circles, bent-knee calf raises, lunge+twist, lateral lunges.' },
+      { id:'w3', title:'3. Turf Activation (3 min)', desc:'2x10m lateral shuffles, 10/side pogo hops, 5/side stick landings.' },
+      { id:'w4', title:'4. Progressive Build-Ups (3 min)', desc:'60%, 75%, 85% over 30m. Re-warm if stopped >5 min.' }
+    ];
+
+    const ARMOR_ITEMS = [
+      { id:'a1', title:'Ankle: Tibialis Raises', desc:'3 x 20 against wall (slow eccentric)' },
+      { id:'a2', title:'Ankle: Bent-Knee Soleus Raises', desc:'3 x 15/side (3s bottom pause)' },
+      { id:'a3', title:'Knee: Poliquin / Peterson Step-Ups', desc:'3 x 15/side (heel elevated 4")' },
+      { id:'a4', title:'Knee: Spanish Squat Iso Hold', desc:'3 x 45s (band behind knees)' },
+      { id:'a5', title:'Hip: 90/90 Switches & Cossacks', desc:'2 x 10/side 90/90s + 2 x 8/side Cossacks' }
+    ];
+
+    function getDefaultState() {
+      return {
+        selectedIdx: 5, // Dec 16, 2026
+        days: SCHEDULE.map(d => ({ ...d })),
+        exLogs: {
+          ga1: { w: '145', r: '8', done: true },
+          ga2: { w: 'BW', r: '6-8', done: true },
+          ga3: { w: '50s', r: '10,8,8', done: true },
+          ga4: { w: '55', r: '10', done: true },
+          ga5: { w: '10/25', r: '10/12', done: true },
+          ga7: { w: '25', r: '45s', done: true },
+          gb1: { w: '225', r: '5', done: true },
+          gb2: { w: '135', r: '6', done: true },
+          gb3: { w: '50s', r: '5-6', done: true },
+          gb4: { w: '65', r: '6', done: true },
+          gc1: { w: '135/155', r: '5', done: true },
+          gc2: { w: '65', r: '8', done: true },
+          gc3: { w: '40s', r: '10', done: true },
+          gc4: { w: 'BW', r: '2x10', done: true },
+          gc5: { w: '25/42.5', r: '12', done: true },
+          gc6: { w: '35', r: '12', done: true },
+          gc7: { w: '50s', r: '50yd', done: true }
+        },
+        warmupDone: {},
+        armorDone: {},
+        activeSubTab: 'AM'
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.days) && parsed.days.length === 31) return parsed;
+        }
+      } catch (e) {}
+      return getDefaultState();
+    }
+
+    let state = loadState();
+    let timerInterval = null;
+    let timerSec = 0;
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._to);
+      t._to = setTimeout(() => t.classList.remove('show'), 1400);
+    }
+
+    function renderKPIs() {
+      let done = 0;
+      const total = state.days.length * 3;
+      const weights = [];
+      state.days.forEach(d => {
+        if (d.amDone) done++;
+        if (d.pmDone) done++;
+        if (d.recDone) done++;
+        const num = parseFloat(d.bw);
+        if (!isNaN(num) && num > 100) weights.push(num);
+      });
+      const pct = Math.round((done / total) * 100);
+      document.getElementById('kpiWorkouts').textContent = `${done} / ${total}`;
+      document.getElementById('kpiPct').textContent = `${pct}%`;
+      document.getElementById('kpiBarFill').style.width = `${pct}%`;
+
+      const latestW = weights.length ? weights[weights.length - 1] : 185.0;
+      const delta = latestW - 185.0;
+      document.getElementById('kpiWeight').textContent = `${latestW.toFixed(1)} lb`;
+      const dEl = document.getElementById('kpiWeightDelta');
+      dEl.textContent = `${delta >= 0 ? '+' : ''}${delta.toFixed(1)} lb`;
+      dEl.className = `kpi-delta ${delta >= 0 ? 'up' : 'warn'}`;
+
+      const spark = document.getElementById('weightSpark');
+      if (weights.length >= 2) {
+        const min = Math.min(...weights) - 1;
+        const max = Math.max(...weights) + 1;
+        const pts = weights.map((w, i) => {
+          const x = (i / (weights.length - 1)) * 120;
+          const y = 14 - ((w - min) / (max - min)) * 12;
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(' ');
+        spark.innerHTML = `<svg width="100%" height="16" viewBox="0 0 120 16" preserveAspectRatio="none"><polyline fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/></svg>`;
+      } else {
+        spark.innerHTML = `<span style="font-size:11px;color:var(--muted)">Start: 185.0 lb</span>`;
+      }
+    }
+
+    function renderDayNav() {
+      const d = state.days[state.selectedIdx];
+      const dt = new Date(d.date + 'T12:00:00');
+      const label = dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+      document.getElementById('dayTitle').textContent = label;
+      document.getElementById('dayMeta').textContent = `${d.block} • Day ${state.selectedIdx + 1} of 31`;
+      document.getElementById('prevDayBtn').disabled = state.selectedIdx === 0;
+      document.getElementById('nextDayBtn').disabled = state.selectedIdx === state.days.length - 1;
+
+      const strip = document.getElementById('calStrip');
+      strip.innerHTML = state.days.map((item, idx) => {
+        const num = item.date.slice(8);
+        const hasDone = item.amDone || item.pmDone || item.recDone;
+        return `<div class="cal-chip ${idx === state.selectedIdx ? 'active' : ''} ${hasDone ? 'has-done' : ''}" data-idx="${idx}">
+          <div class="cd">${item.day}</div>
+          <div class="cn">${num}</div>
+          <div class="cdot"></div>
+        </div>`;
+      }).join('');
+      const activeChip = strip.querySelector('.cal-chip.active');
+      if (activeChip) activeChip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+
+    function renderToday() {
+      const d = state.days[state.selectedIdx];
+      const items = [
+        { field: 'amDone', tag: 'AM Session', text: d.am },
+        { field: 'pmDone', tag: 'PM Session', text: d.pm },
+        { field: 'recDone', tag: 'Evening Recovery', text: d.rec }
+      ];
+      const doneCount = items.filter(i => d[i.field]).length;
+      document.getElementById('dayDoneBadge').textContent = `${doneCount} / 3 done`;
+
+      document.getElementById('checklistWrap').innerHTML = items.map(i => `
+        <div class="check-item ${d[i.field] ? 'done' : ''}" data-field="${i.field}">
+          <div class="chk-box">${d[i.field] ? '&#10003;' : ''}</div>
+          <div>
+            <div class="chk-tag">${i.tag}</div>
+            <div class="chk-text">${i.text}</div>
+          </div>
+        </div>
+      `).join('');
+
+      const pRow = document.getElementById('painRow');
+      pRow.innerHTML = Array.from({ length: 11 }, (_, n) => {
+        let cls = 'pain-btn';
+        if (d.pain !== '' && Number(d.pain) === n) {
+          cls += n <= 3 ? ' active-ok' : (n <= 5 ? ' active-warn' : ' active-bad');
+        }
+        return `<button class="${cls}" data-pain="${n}">${n}</button>`;
+      }).join('');
+
+      document.getElementById('settledSelect').value = d.settled || '';
+      document.getElementById('bwInput').value = d.bw !== '' ? d.bw : '';
+      document.getElementById('sleepInput').value = d.sleep !== '' ? d.sleep : '';
+      document.getElementById('notesInput').value = d.notes || '';
+    }
+
+    function renderWorkout() {
+      const d = state.days[state.selectedIdx];
+      const tabs = [];
+      if (d.amKey && WORKOUTS[d.amKey]) tabs.push({ id: 'AM', label: 'AM: ' + WORKOUTS[d.amKey].label.split(':')[0], key: d.amKey });
+      if (d.pmKey && WORKOUTS[d.pmKey]) tabs.push({ id: 'PM', label: 'PM: ' + WORKOUTS[d.pmKey].label.split(':')[0], key: d.pmKey });
+
+      if (!tabs.length) {
+        document.getElementById('workoutSubTabs').innerHTML = '';
+        document.getElementById('workoutExercisesWrap').innerHTML = `<div class="section-card"><div class="section-title">Rest / Film Day</div><p style="color:var(--muted);font-size:13px;margin:8px 0 0">${d.am} &bull; ${d.pm}</p></div>`;
+        return;
+      }
+
+      if (!tabs.some(t => t.id === state.activeSubTab)) state.activeSubTab = tabs[0].id;
+      document.getElementById('workoutSubTabs').innerHTML = tabs.map(t =>
+        `<button class="seg-btn ${t.id === state.activeSubTab ? 'active' : ''}" data-sub="${t.id}">${t.label}</button>`
+      ).join('');
+
+      const activeTab = tabs.find(t => t.id === state.activeSubTab) || tabs[0];
+      const wk = WORKOUTS[activeTab.key];
+
+      document.getElementById('workoutExercisesWrap').innerHTML = `
+        <div style="font-size:13px;font-weight:700;color:var(--muted);margin:0 0 8px 2px">${wk.label}</div>
+        ${wk.exercises.map(ex => {
+          const log = state.exLogs[ex.id] || { w: '', r: '', done: false };
+          return `
+            <div class="ex-card">
+              <div class="ex-top">
+                <div>
+                  <div class="ex-name">${ex.name}</div>
+                  <div class="ex-target">${ex.target}</div>
+                </div>
+                <button class="ex-done-btn ${log.done ? 'done' : ''}" data-exdone="${ex.id}">${log.done ? 'Done &#10003;' : 'Mark Done'}</button>
+              </div>
+              <div class="ex-cue">${ex.cue}</div>
+              <div class="ex-prev">${ex.prev}</div>
+              <div class="ex-inputs">
+                <input class="field-input" data-exw="${ex.id}" placeholder="Weight (lb)" value="${log.w || ''}" />
+                <input class="field-input" data-exr="${ex.id}" placeholder="Reps / Notes" value="${log.r || ''}" />
+              </div>
+            </div>
+          `;
+        }).join('')}
+      `;
+    }
+
+    function renderMobility() {
+      document.getElementById('warmupChecklist').innerHTML = WARMUP_STEPS.map(s => `
+        <div class="check-item ${state.warmupDone[s.id] ? 'done' : ''}" data-warm="${s.id}">
+          <div class="chk-box">${state.warmupDone[s.id] ? '&#10003;' : ''}</div>
+          <div><div class="chk-text">${s.title}</div><div style="font-size:12px;color:var(--muted)">${s.desc}</div></div>
+        </div>
+      `).join('');
+
+      document.getElementById('armorChecklist').innerHTML = ARMOR_ITEMS.map(s => `
+        <div class="check-item ${state.armorDone[s.id] ? 'done' : ''}" data-armor="${s.id}">
+          <div class="chk-box">${state.armorDone[s.id] ? '&#10003;' : ''}</div>
+          <div><div class="chk-text">${s.title}</div><div style="font-size:12px;color:var(--muted)">${s.desc}</div></div>
+        </div>
+      `).join('');
+    }
+
+    function renderMAS() {
+      const m = parseFloat(document.getElementById('masMin').value) || 0;
+      const s = parseFloat(document.getElementById('masSec').value) || 0;
+      const total = m * 60 + s;
+      const out = document.getElementById('masResults');
+      if (total <= 0) {
+        out.innerHTML = '<span style="color:var(--muted)">Enter a valid 1200m time.</span>';
+        return;
+      }
+      const mas = 1200 / total;
+      out.innerHTML = `
+        <div class="info-row"><div class="info-k">MAS Speed</div><div class="info-v" style="color:var(--accent);font-weight:700">${mas.toFixed(2)} m/s (${(mas * 3.6).toFixed(1)} km/h)</div></div>
+        <div class="info-row"><div class="info-k">110% MAS (15s:15s)</div><div class="info-v">${(mas * 1.10 * 15).toFixed(1)} m per 15s</div></div>
+        <div class="info-row"><div class="info-k">115% MAS (15s:15s)</div><div class="info-v">${(mas * 1.15 * 15).toFixed(1)} m per 15s</div></div>
+        <div class="info-row"><div class="info-k">120% MAS (15s:15s)</div><div class="info-v">${(mas * 1.20 * 15).toFixed(1)} m per 15s</div></div>
+      `;
+    }
+
+    function renderAll() {
+      renderKPIs();
+      renderDayNav();
+      renderToday();
+      renderWorkout();
+      renderMobility();
+      renderMAS();
+    }
+
+    // Navigation & Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + tab));
+        const showDayBar = tab === 'today' || tab === 'workout';
+        document.getElementById('kpiBar').style.display = showDayBar ? 'grid' : 'none';
+        document.getElementById('dayNavWrap').style.display = showDayBar ? 'block' : 'none';
+      });
+    });
+
+    document.getElementById('openWorkoutBtn').addEventListener('click', () => {
+      document.querySelector('.tab-btn[data-tab="workout"]').click();
+    });
+
+    document.getElementById('prevDayBtn').addEventListener('click', () => {
+      if (state.selectedIdx > 0) { state.selectedIdx--; saveState(); renderAll(); }
+    });
+    document.getElementById('nextDayBtn').addEventListener('click', () => {
+      if (state.selectedIdx < state.days.length - 1) { state.selectedIdx++; saveState(); renderAll(); }
+    });
+    document.getElementById('jumpTodayBtn').addEventListener('click', () => {
+      const now = new Date();
+      const iso = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0');
+      const idx = state.days.findIndex(d => d.date === iso);
+      state.selectedIdx = idx >= 0 ? idx : 5;
+      saveState(); renderAll();
+    });
+
+    document.getElementById('calStrip').addEventListener('click', e => {
+      const chip = e.target.closest('.cal-chip');
+      if (!chip) return;
+      state.selectedIdx = Number(chip.dataset.idx);
+      saveState(); renderAll();
+    });
+
+    // Today checklist & metrics
+    document.getElementById('checklistWrap').addEventListener('click', e => {
+      const item = e.target.closest('.check-item');
+      if (!item) return;
+      const f = item.dataset.field;
+      state.days[state.selectedIdx][f] = !state.days[state.selectedIdx][f];
+      saveState(); renderKPIs(); renderDayNav(); renderToday();
+    });
+
+    document.getElementById('painRow').addEventListener('click', e => {
+      const btn = e.target.closest('.pain-btn');
+      if (!btn) return;
+      state.days[state.selectedIdx].pain = Number(btn.dataset.pain);
+      saveState(); renderToday(); showToast('PHT pain saved');
+    });
+
+    document.getElementById('settledSelect').addEventListener('change', e => {
+      state.days[state.selectedIdx].settled = e.target.value;
+      saveState();
+    });
+    document.getElementById('bwInput').addEventListener('input', e => {
+      state.days[state.selectedIdx].bw = e.target.value;
+      saveState(); renderKPIs();
+    });
+    document.getElementById('sleepInput').addEventListener('input', e => {
+      state.days[state.selectedIdx].sleep = e.target.value;
+      saveState();
+    });
+    document.getElementById('notesInput').addEventListener('input', e => {
+      state.days[state.selectedIdx].notes = e.target.value;
+      saveState();
+    });
+
+    // Workout sub-tabs & exercise inputs
+    document.getElementById('workoutSubTabs').addEventListener('click', e => {
+      const btn = e.target.closest('.seg-btn');
+      if (!btn) return;
+      state.activeSubTab = btn.dataset.sub;
+      saveState(); renderWorkout();
+    });
+
+    document.getElementById('workoutExercisesWrap').addEventListener('click', e => {
+      const btn = e.target.closest('.ex-done-btn');
+      if (!btn) return;
+      const id = btn.dataset.exdone;
+      state.exLogs[id] = state.exLogs[id] || { w: '', r: '', done: false };
+      state.exLogs[id].done = !state.exLogs[id].done;
+      saveState(); renderWorkout();
+    });
+
+    document.getElementById('workoutExercisesWrap').addEventListener('input', e => {
+      const wId = e.target.dataset.exw;
+      const rId = e.target.dataset.exr;
+      if (wId) {
+        state.exLogs[wId] = state.exLogs[wId] || { w: '', r: '', done: false };
+        state.exLogs[wId].w = e.target.value;
+        saveState();
+      } else if (rId) {
+        state.exLogs[rId] = state.exLogs[rId] || { w: '', r: '', done: false };
+        state.exLogs[rId].r = e.target.value;
+        saveState();
+      }
+    });
+
+    // Rest Timer
+    document.querySelectorAll('.t-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        clearInterval(timerInterval);
+        timerSec = Number(btn.dataset.sec);
+        const update = () => {
+          const m = String(Math.floor(timerSec / 60)).padStart(2, '0');
+          const s = String(timerSec % 60).padStart(2, '0');
+          document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+        };
+        update();
+        if (timerSec > 0) {
+          timerInterval = setInterval(() => {
+            timerSec--;
+            update();
+            if (timerSec <= 0) { clearInterval(timerInterval); showToast('Rest complete — next set!'); }
+          }, 1000);
+        }
+      });
+    });
+
+    // Mobility checklists
+    document.getElementById('warmupChecklist').addEventListener('click', e => {
+      const item = e.target.closest('.check-item');
+      if (!item) return;
+      const id = item.dataset.warm;
+      state.warmupDone[id] = !state.warmupDone[id];
+      saveState(); renderMobility();
+    });
+    document.getElementById('armorChecklist').addEventListener('click', e => {
+      const item = e.target.closest('.check-item');
+      if (!item) return;
+      const id = item.dataset.armor;
+      state.armorDone[id] = !state.armorDone[id];
+      saveState(); renderMobility();
+    });
+
+    // MAS & Backup
+    document.getElementById('masMin').addEventListener('input', renderMAS);
+    document.getElementById('masSec').addEventListener('input', renderMAS);
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const txt = JSON.stringify(state);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast('Backup copied!')).catch(() => showToast('Copy failed'));
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = txt; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); document.body.removeChild(ta);
+        showToast('Backup copied!');
+      }
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      state = getDefaultState();
+      saveState(); renderAll(); showToast('Reset to sheet baseline');
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
